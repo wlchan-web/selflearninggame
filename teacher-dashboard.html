@@ -84,7 +84,7 @@
     import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
     import { getFirestore, collection, getDocs, query, orderBy } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
-    const TEACHER_PASSCODE = "chan2026"; // 可自行修改教師登入密碼
+    const TEACHER_PASSCODE = "0208"; // 可自行修改教師登入密碼
 
     // TODO: 貼上與學生端相同的 firebaseConfig
     const firebaseConfig = {
@@ -109,7 +109,7 @@
     };
 
     window.unlockDashboard = () => {
-      if (document.getElementById("teacherPassInput").value === 0208) {
+      if (document.getElementById("teacherPassInput").value === TEACHER_PASSCODE) {
         document.getElementById("lockScreen").style.display = "none";
         document.getElementById("dashboardMain").style.display = "block";
         loadStudents();
