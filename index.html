@@ -1151,6 +1151,7 @@ const R = {
   lcm: (a, b) => Math.abs(a * b) / R.gcd(a, b),
   fmtSigned: (n) => (n >= 0 ? `+ ${n}` : `- ${Math.abs(n)}`),
   fmtCoeff: (c, v) => c === 0 ? '' : (c === 1 ? v : (c === -1 ? `-${v}` : `${c}${v}`)),
+  pow: (b, e) => Number(e) === 1 ? `${b}` : `${b}^{${e}}`,
   shuffleOpts: (correct, wrongs) => {
     const uniq = [];
     for (const w of wrongs) {
@@ -1252,7 +1253,7 @@ const CURRICULUM = {
             const a = R.int(2, 4), b = R.int(1, 2);
             const n = Math.pow(2, a) * Math.pow(3, b) * 5;
             const ans = `$2^${a} \\times 3${b>1?'^'+b:''} \\times 5$`;
-            const s = R.shuffleOpts(ans, [`$4 \\times ${n/4}$`, `$2^${a-1} \\times 3^${b} \\times 10$`, `$1 \\times 2^${a} \\times 3${b>1?'^'+b:''} \\times 5$`]);
+            const s = R.shuffleOpts(ans, [`$4 \\times ${n/4}$`, `$${R.pow(2, a-1)} \\times ${R.pow(3, b)} \\times 10$`, `$1 \\times 2^${a} \\times 3${b>1?'^'+b:''} \\times 5$`]);
             return { q: `把 $${n}$ 寫成質因數連乘式（以指數記數法表示）。`, ...s,
               hints: ['使用短除法，每次只用質數（2, 3, 5, 7...）去除。', `先不斷除以 2，再除以 3 和 5。`, `$${n} = ${Math.pow(2,a)} \\times ${Math.pow(3,b)} \\times 5$`],
               solution: `利用短除法分解 $${n}$：<br>$${n} = 2^${a} \\times 3${b>1?'^'+b:''} \\times 5$。`,
@@ -1263,11 +1264,11 @@ const CURRICULUM = {
           gen: () => {
             const a1 = R.int(2, 4), a2 = R.int(1, 3), b1 = R.int(1, 2), b2 = R.int(2, 4);
             const h1 = Math.min(a1, a2), h2 = Math.min(b1, b2);
-            const ans = `$2^${h1} \\times 3^${h2}$`;
-            const s = R.shuffleOpts(ans, [`$2^${Math.max(a1,a2)} \\times 3^${Math.max(b1,b2)}$`, `$2^${Math.max(a1,a2)} \\times 3^${Math.max(b1,b2)} \\times 5$`, `$2^${h1} \\times 3^${h2} \\times 5$`]);
-            return { q: `求 $A = 2^${a1} \\times 3^${b1} \\times 5$ 與 $B = 2^${a2} \\times 3^${b2}$ 的最大公因數（H.C.F.）。`, ...s,
+            const ans = `$${R.pow(2, h1)} \\times ${R.pow(3, h2)}$`;
+            const s = R.shuffleOpts(ans, [`$${R.pow(2, Math.max(a1,a2))} \\times ${R.pow(3, Math.max(b1,b2))}$`, `$${R.pow(2, Math.max(a1,a2))} \\times ${R.pow(3, Math.max(b1,b2))} \\times 5$`, `$${R.pow(2, h1)} \\times ${R.pow(3, h2)} \\times 5$`]);
+            return { q: `求 $A = ${R.pow(2, a1)} \\times ${R.pow(3, b1)} \\times 5$ 與 $B = ${R.pow(2, a2)} \\times ${R.pow(3, b2)}$ 的最大公因數（H.C.F.）。`, ...s,
               hints: ['H.C.F. 只取兩者「共有」的質因數。', '對於共有的質因數，取「較小」的指數。', `2 的較小指數為 ${h1}，3 的較小指數為 ${h2}，5 並非共有。`],
-              solution: `H.C.F. 取共有質因數的最低次方：<br>$\\text{H.C.F.} = 2^{\\min(${a1},${a2})} \\times 3^{\\min(${b1},${b2})} = 2^${h1} \\times 3^${h2}$。`,
+              solution: `H.C.F. 取共有質因數的最低次方：<br>$\\text{H.C.F.} = 2^{\\min(${a1},${a2})} \\times 3^{\\min(${b1},${b2})} = ${R.pow(2, h1)} \\times ${R.pow(3, h2)}$。`,
               pitfall: '好多同學會搞反 H.C.F. 同 L.C.M.！記住口訣：「H.C.F. 取共有、細次方；L.C.M. 取全部、大次方」。' };
           }
         },
@@ -1275,11 +1276,11 @@ const CURRICULUM = {
           gen: () => {
             const a1 = R.int(1, 3), a2 = R.int(2, 4), b1 = R.int(2, 3), b2 = R.int(1, 2);
             const l1 = Math.max(a1, a2), l2 = Math.max(b1, b2);
-            const ans = `$2^${l1} \\times 3^${l2} \\times 7$`;
-            const s = R.shuffleOpts(ans, [`$2^${Math.min(a1,a2)} \\times 3^${Math.min(b1,b2)}$`, `$2^${l1} \\times 3^${l2}$`, `$2^${a1+a2} \\times 3^${b1+b2} \\times 7$`]);
-            return { q: `求 $X = 2^${a1} \\times 3^${b1}$ 與 $Y = 2^${a2} \\times 3^${b2} \\times 7$ 的最小公倍數（L.C.M.）。`, ...s,
+            const ans = `$${R.pow(2, l1)} \\times ${R.pow(3, l2)} \\times 7$`;
+            const s = R.shuffleOpts(ans, [`$${R.pow(2, Math.min(a1,a2))} \\times ${R.pow(3, Math.min(b1,b2))}$`, `$${R.pow(2, l1)} \\times ${R.pow(3, l2)}$`, `$${R.pow(2, a1+a2)} \\times ${R.pow(3, b1+b2)} \\times 7$`]);
+            return { q: `求 $X = ${R.pow(2, a1)} \\times ${R.pow(3, b1)}$ 與 $Y = ${R.pow(2, a2)} \\times ${R.pow(3, b2)} \\times 7$ 的最小公倍數（L.C.M.）。`, ...s,
               hints: ['L.C.M. 必須包含所有出現過的質因數（包括 7）。', '每個質因數取「較大」的指數。', `2 取 ${l1} 次方，3 取 ${l2} 次方，再乘以 7。`],
-              solution: `L.C.M. 取所有質因數的最高次方：<br>$\\text{L.C.M.} = 2^${l1} \\times 3^${l2} \\times 7$。`,
+              solution: `L.C.M. 取所有質因數的最高次方：<br>$\\text{L.C.M.} = ${R.pow(2, l1)} \\times ${R.pow(3, l2)} \\times 7$。`,
               pitfall: '求 L.C.M. 時，就算某個質因數（例如 7）只喺其中一邊出現，都要照樣乘埋入去！' };
           }
         },
@@ -4431,9 +4432,9 @@ CURRICULUM.S3 = [
           // 1101_2 = 8 + 4 + 0 + 1 = 13
           const s = R.shuffleOpts(`$13_{10}$`, [`$11_{10}$`, `$15_{10}$`, `$1101_{10}$`]);
           return { q: `【非基礎題型】把二進制數 $1101_2$ 轉換為十進制數。`, ...s,
-            hints: ['二進制由右至左的位值分別為 $2^0=1, 2^1=2, 2^2=4, 2^3=8$。', '$1 \\times 2^3 + 1 \\times 2^2 + 0 \\times 2^1 + 1 \\times 2^0$。'],
+            hints: ['二進制由右至左的位值分別為 $2^0=1, 2, 2^2=4, 2^3=8$。', '$1 \\times 2^3 + 1 \\times 2^2 + 0 \\times 2 + 1 \\times 2^0$。'],
             solution: `$1101_2 = 1(8) + 1(4) + 0(2) + 1(1) = 13_{10}$。`,
-            pitfall: '二進制最右邊個位係 $2^0 = 1$（唔係 $2^1 = 2$）！' };
+            pitfall: '二進制最右邊個位係 $2^0 = 1$（唔係 $2$）！' };
         }
       },
       { sub: '2.4–2.5 十進制轉二進制（非基礎）', title: '題型 7：【非基礎】把十進制數轉換為二進制數', tier: 'elite', isNonFoundation: true, trap: 'base_conv',
@@ -4441,7 +4442,7 @@ CURRICULUM.S3 = [
           // 22_10 = 16 + 4 + 2 = 10110_2
           const s = R.shuffleOpts(`$10110_2$`, [`$10101_2$`, `$11010_2$`, `$1011_2$`]);
           return { q: `【非基礎題型】把十進制數 $22_{10}$ 轉換為二進制數。`, ...s,
-            hints: ['把 $22$ 拆成 $2$ 的冪之和：$22 = 16 + 4 + 2 = 1(2^4) + 0(2^3) + 1(2^2) + 1(2^1) + 0(2^0)$。'],
+            hints: ['把 $22$ 拆成 $2$ 的冪之和：$22 = 16 + 4 + 2 = 1(2^4) + 0(2^3) + 1(2^2) + 1(2) + 0(2^0)$。'],
             solution: `$22 = 16 + 4 + 2 = 10110_2$。`,
             pitfall: '轉二進制時，中間無用到嘅位值（例如 $2^3=8$ 同 $2^0=1$）一定要補「0」佔位！' };
         }
@@ -4451,7 +4452,7 @@ CURRICULUM.S3 = [
           // 2A_16 = 2*16 + 10 = 42
           const s = R.shuffleOpts(`$42_{10}$`, [`$30_{10}$`, `$210_{10}$`, `$32_{10}$`]);
           return { q: `【非基礎題型】把十六進制數 $2\\text{A}_{16}$ 轉換為十進制數（提示：$\\text{A}_{16} = 10_{10}$）。`, ...s,
-            hints: ['$2\\text{A}_{16} = 2 \\times 16^1 + 10 \\times 16^0$。'],
+            hints: ['$2\\text{A}_{16} = 2 \\times 16 + 10 \\times 16^0$。'],
             solution: `$2\\text{A}_{16} = 2(16) + 10(1) = 32 + 10 = 42_{10}$。`,
             pitfall: '十六進制入面 $\\text{A}=10, \\text{B}=11, \\text{C}=12, \\text{D}=13, \\text{E}=14, \\text{F}=15$，唔好當 $\\text{A}=1$！' };
         }
@@ -5423,23 +5424,23 @@ CURRICULUM.S3 = [
 // =========================================================================
 
 const SHOP_GEAR = [
-  { id: 'bracket_shield', name: '括號防護盾', icon: '🛡️', price: 150, desc: '被動：每場地下城挑戰中，自動抵擋第 1 次代數／不等式正負號陷阱扣血！' },
-  { id: 'geo_compass', name: '幾何輔助羅盤', icon: '🧭', price: 180, desc: '被動：幾何題自動顯示額外輔助線提示，且「圖形與空間」關卡金幣 +20%！' },
-  { id: 'formula_tome', name: '量度公式聖典', icon: '📖', price: 160, desc: '被動：作答時解鎖右上角《公式聖典》隨時翻查，且不影響無提示暴擊與三星！' },
-  { id: 'data_lens', name: '數據防騙放大鏡', icon: '🔍', price: 150, desc: '被動：統計與概率題自動標紅關鍵陷阱字眼（如未排序、不放回、非零軸）！' }
+  { id: 'bracket_shield', name: '括號防護盾', icon: '🛡️', price: 450, desc: '被動：每場地下城挑戰中，自動抵擋第 1 次代數／不等式正負號陷阱扣血！' },
+  { id: 'geo_compass', name: '幾何輔助羅盤', icon: '🧭', price: 540, desc: '被動：幾何題自動顯示額外輔助線提示，且「圖形與空間」關卡金幣 +20%！' },
+  { id: 'formula_tome', name: '量度公式聖典', icon: '📖', price: 480, desc: '被動：作答時解鎖右上角《公式聖典》隨時翻查，且不影響無提示暴擊與三星！' },
+  { id: 'data_lens', name: '數據防騙放大鏡', icon: '🔍', price: 450, desc: '被動：統計與概率題自動標紅關鍵陷阱字眼（如未排序、不放回、非零軸）！' }
 ];
 
 const SHOP_CONSUMABLES = [
-  { id: 'reroll', name: '數字重骰卡', icon: '🎲', price: 30, desc: '消耗品：戰鬥中覺得數字太難計？一鍵重骰題目數字且保留連擊 Combo！' },
-  { id: 'scroll', name: '免扣星偵察卷軸', icon: '📜', price: 45, desc: '消耗品：解鎖當前題目的 Step 1 與 Step 2 提示，同時保留無提示暴擊與三星獎勵！' },
-  { id: 'potion', name: '陳老師愛心補血包', icon: '❤️', price: 60, desc: '消耗品：地下城戰鬥中即時回復 1 顆愛心（上限 3 顆）。' },
-  { id: 'exp2x', name: '雙倍經驗藥水', icon: '⚡', price: 80, desc: '消耗品：接下來 5 題答對獲得 2 倍 EXP 經驗值！' }
+  { id: 'reroll', name: '數字重骰卡', icon: '🎲', price: 90, desc: '消耗品：戰鬥中覺得數字太難計？一鍵重骰題目數字且保留連擊 Combo！' },
+  { id: 'scroll', name: '免扣星偵察卷軸', icon: '📜', price: 135, desc: '消耗品：解鎖當前題目的 Step 1 與 Step 2 提示，同時保留無提示暴擊與三星獎勵！' },
+  { id: 'potion', name: '陳老師愛心補血包', icon: '❤️', price: 180, desc: '消耗品：地下城戰鬥中即時回復 1 顆愛心（上限 3 顆）。' },
+  { id: 'exp2x', name: '雙倍經驗藥水', icon: '⚡', price: 240, desc: '消耗品：接下來 5 題答對獲得 2 倍 EXP 經驗值！' }
 ];
 
 const SHOP_FRAMES = [
-  { id: 'frame-gold', name: '黃金畢氏定理框', icon: '🖼️', price: 200, desc: '榮譽外觀：頭像框鍍上黃金幾何光邊，同步顯示於陳老師認證戰績圖卡！' },
-  { id: 'frame-holo', name: '立體幾何全息紋', icon: '💠', price: 300, desc: '榮譽外觀：幻彩全息幾何光環，展現空間大師風範！' },
-  { id: 'frame-dse', name: 'HKDSE 5** 預備役光環', icon: '👑', price: 400, desc: '終極外觀：甲(1) 全能宗師專屬皇者光環！' }
+  { id: 'frame-gold', name: '黃金畢氏定理框', icon: '🖼️', price: 600, desc: '榮譽外觀：頭像框鍍上黃金幾何光邊，同步顯示於陳老師認證戰績圖卡！' },
+  { id: 'frame-holo', name: '立體幾何全息紋', icon: '💠', price: 900, desc: '榮譽外觀：幻彩全息幾何光環，展現空間大師風範！' },
+  { id: 'frame-dse', name: 'HKDSE 5** 預備役光環', icon: '👑', price: 1200, desc: '終極外觀：甲(1) 全能宗師專屬皇者光環！' }
 ];
 
 const MOTTO_CARDS = [
@@ -5475,11 +5476,11 @@ const MOTTO_CARDS = [
 
 const JOBS = [
   { id: 'apprentice', name: '見習算術學徒', icon: '🧙‍♂️', reqText: '初始職業（Lv.1 起步）', bonus: '全科基礎 EXP +0%', check: (st) => true },
-  { id: 'eq_novice', name: '方程見習生', icon: '📜', reqText: '達到 Lv.4', bonus: '解題金幣 +10%', check: (st) => st.level >= 4 },
-  { id: 'alg_archmage', name: '代數大魔導師', icon: '🔮', reqText: 'Lv.8 且 ATK 數與代數 ≥ 25', bonus: 'ATK 數與代數章節 EXP +15%', check: (st, stats) => st.level >= 8 && stats.ATK >= 25 },
-  { id: 'geo_paladin', name: '幾何空間聖騎士', icon: '⚔️', reqText: 'Lv.8 且 AGI ≥ 20、DEF ≥ 15', bonus: 'AGI 與 DEF 章節 EXP +15%', check: (st, stats) => st.level >= 8 && stats.AGI >= 20 && stats.DEF >= 15 },
-  { id: 'data_oracle', name: '數據洞察預言家', icon: '👁️', reqText: 'Lv.8 且 INT 數據與概率 ≥ 20', bonus: 'INT 數據與概率章節 EXP +15%', check: (st, stats) => st.level >= 8 && stats.INT >= 20 },
-  { id: 'dse_grandmaster', name: 'HKDSE 甲(1) 全能宗師', icon: '👑', reqText: 'Lv.15、四維全 ≥ 40 且擊敗 ≥ 5 位章節 Boss', bonus: '全科 EXP +25%、金幣 +25%', check: (st, stats) => st.level >= 15 && stats.ATK >= 40 && stats.AGI >= 40 && stats.DEF >= 40 && stats.INT >= 40 && st.bossesDefeated >= 5 }
+  { id: 'eq_novice', name: '方程見習生', icon: '📜', reqText: '達到 Lv.6 且擊敗 ≥ 1 位章節 Boss', bonus: '解題金幣 +10%', check: (st) => st.level >= 6 && (st.bossesDefeated || 0) >= 1 },
+  { id: 'alg_archmage', name: '代數大魔導師', icon: '🔮', reqText: 'Lv.11、ATK 數與代數 ≥ 38 且擊敗 ≥ 2 位 Boss', bonus: 'ATK 數與代數章節 EXP +15%', check: (st, stats) => st.level >= 11 && stats.ATK >= 38 && (st.bossesDefeated || 0) >= 2 },
+  { id: 'geo_paladin', name: '幾何空間聖騎士', icon: '⚔️', reqText: 'Lv.11、AGI ≥ 32、DEF ≥ 25 且擊敗 ≥ 2 位 Boss', bonus: 'AGI 與 DEF 章節 EXP +15%', check: (st, stats) => st.level >= 11 && stats.AGI >= 32 && stats.DEF >= 25 && (st.bossesDefeated || 0) >= 2 },
+  { id: 'data_oracle', name: '數據洞察預言家', icon: '👁️', reqText: 'Lv.11、INT 數據與概率 ≥ 32 且擊敗 ≥ 2 位 Boss', bonus: 'INT 數據與概率章節 EXP +15%', check: (st, stats) => st.level >= 11 && stats.INT >= 32 && (st.bossesDefeated || 0) >= 2 },
+  { id: 'dse_grandmaster', name: 'HKDSE 甲(1) 全能宗師', icon: '👑', reqText: 'Lv.20、四維全 ≥ 55 且擊敗 ≥ 8 位章節 Boss', bonus: '全科 EXP +25%、金幣 +25%', check: (st, stats) => st.level >= 20 && stats.ATK >= 55 && stats.AGI >= 55 && stats.DEF >= 55 && stats.INT >= 55 && (st.bossesDefeated || 0) >= 8 }
 ];
 
 const DEFAULT_STATE = {
@@ -6026,6 +6027,16 @@ function useConsumable(itemId) {
 // RENDERING UI COMPONENTS
 // =========================================================================
 function renderMath(el) {
+  const targetEl = el || document.body;
+  try {
+    const walker = document.createTreeWalker(targetEl, NodeFilter.SHOW_TEXT, null);
+    let txtNode;
+    while ((txtNode = walker.nextNode())) {
+      if (txtNode.nodeValue && txtNode.nodeValue.includes('^')) {
+        txtNode.nodeValue = txtNode.nodeValue.replace(/([A-Za-z0-9\}])\^\{?1\}?(?![0-9])/g, '$1');
+      }
+    }
+  } catch (e) {}
   if (window.renderMathInElement) {
     renderMathInElement(el || document.body, {
       delimiters: [
@@ -6459,7 +6470,7 @@ function renderShopModal() {
       <div style="font-weight:800; font-size:0.95rem;">🎁 陳老師金句秘笈盲盒</div>
       <div style="font-size:0.78rem; color:var(--text-muted); margin-top:4px;">隨機抽出 1 張考試避坑金句卡（已收集 ${state.unlockedMottos.length}/24 張，每集齊同系 4 張對應屬性永久 +1！）</div>
     </div>
-    <button class="action-btn primary" style="background:linear-gradient(135deg,#7e22ce,#a855f7);" onclick="buyBlindBox()">抽取盲盒 (100 🪙)</button>
+    <button class="action-btn primary" style="background:linear-gradient(135deg,#7e22ce,#a855f7);" onclick="buyBlindBox()">抽取盲盒 (300 🪙)</button>
   </div>`;
 
   const framesHtml = SHOP_FRAMES.map(f => {
@@ -6524,10 +6535,10 @@ function buyConsumable(id) {
 }
 
 function buyBlindBox() {
-  if (state.coins < 100) { showToast('🪙 數學金幣不足 100 枚！'); return; }
+  if (state.coins < 300) { showToast('🪙 數學金幣不足 300 枚！'); return; }
   const locked = MOTTO_CARDS.filter(m => !state.unlockedMottos.includes(m.id));
   if (locked.length === 0) { showToast('🎉 你已集齊全部 24 張陳老師秘笈卡！'); return; }
-  state.coins -= 100;
+  state.coins -= 300;
   const card = R.pick(locked);
   state.unlockedMottos.push(card.id);
   saveState();
@@ -6675,6 +6686,238 @@ window.addEventListener('DOMContentLoaded', () => {
   renderAll();
 });
 </script>
+  <!-- ==================== Firebase 雲端存檔整合模組 (方案 B) ==================== -->
+<div class="modal-backdrop" id="cloudLoginModal">
+  <div class="modal-box" style="max-width:460px;">
+    <div class="modal-header">
+      <h3>☁️ 雲端存檔與跨裝置同步</h3>
+      <button class="close-modal" onclick="document.getElementById('cloudLoginModal').classList.remove('open')">✕</button>
+    </div>
+    <p style="font-size:0.84rem; color:#94a3b8; margin-bottom:14px;">
+      輸入班別、學號與自訂 4 位數密碼，即可將你的等級、金幣與通關星數同步至雲端，並同步傳送給陳老師檢視進度。
+    </p>
+    <div style="display:flex; flex-direction:column; gap:10px;">
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+        <div>
+          <label style="font-size:0.78rem; color:#cbd5e1;">班別（如 1A、2B）</label>
+          <input type="text" id="fbClassInput" placeholder="例如：1A" maxlength="4"
+                 style="width:100%; margin-top:4px; padding:9px 12px; border-radius:8px; border:1px solid #334155; background:#162033; color:#fff; text-transform:uppercase;" />
+        </div>
+        <div>
+          <label style="font-size:0.78rem; color:#cbd5e1;">學號（1 - 45）</label>
+          <input type="number" id="fbNoInput" placeholder="例如：5" min="1" max="60"
+                 style="width:100%; margin-top:4px; padding:9px 12px; border-radius:8px; border:1px solid #334155; background:#162033; color:#fff;" />
+        </div>
+      </div>
+      <div>
+        <label style="font-size:0.78rem; color:#cbd5e1;">學生姓名</label>
+        <input type="text" id="fbNameInput" placeholder="例如：陳大文" maxlength="20"
+               style="width:100%; margin-top:4px; padding:9px 12px; border-radius:8px; border:1px solid #334155; background:#162033; color:#fff;" />
+      </div>
+      <div>
+        <label style="font-size:0.78rem; color:#cbd5e1;">個人 4 位數字密碼（跨機還原用）</label>
+        <input type="password" id="fbPinInput" placeholder="設定或輸入 4 位數字（如 1234）" maxlength="4" inputmode="numeric"
+               style="width:100%; margin-top:4px; padding:9px 12px; border-radius:8px; border:1px solid #334155; background:#162033; color:#fff;" />
+      </div>
+      <div id="fbLoginMsg" style="font-size:0.82rem; color:#fbbf24; min-height:20px;"></div>
+      <div style="display:flex; gap:8px; margin-top:4px;">
+        <button class="action-btn primary" id="fbConnectBtn" style="flex:1; padding:10px;">☁️ 登入並同步存檔</button>
+        <button class="action-btn" id="fbLogoutBtn" style="display:none; border-color:#ef4444; color:#fca5a5;">登出本機</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+  import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+  import { getFirestore, doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+  // TODO: 請替換為你自己的 Firebase Console 設定
+  const firebaseConfig = {
+    apiKey: "YOUR_API_KEY",
+    authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+    projectId: "YOUR_PROJECT_ID",
+    storageBucket: "YOUR_PROJECT_ID.appspot.com",
+    messagingSenderId: "YOUR_SENDER_ID",
+    appId: "YOUR_APP_ID"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+
+  const SESSION_KEY = "math_rpg_fb_session_v1";
+  const COLLECTION_NAME = "math_rpg_students";
+  const _origSetItem = localStorage.setItem;
+  let syncTimer = null;
+
+  // 1. 在頂部 HUD 加入雲端存檔狀態按鈕
+  const hudControls = document.querySelector(".rpg-hud-controls");
+  const cloudBtn = document.createElement("button");
+  cloudBtn.className = "hud-btn";
+  cloudBtn.id = "hudCloudBtn";
+  cloudBtn.style.borderColor = "rgba(56, 189, 248, 0.5)";
+  cloudBtn.innerHTML = "☁️ 雲端未登入";
+  cloudBtn.onclick = () => {
+    const sess = getSession();
+    if (sess) {
+      document.getElementById("fbClassInput").value = sess.classCode;
+      document.getElementById("fbNoInput").value = sess.classNo;
+      document.getElementById("fbNameInput").value = sess.studentName;
+      document.getElementById("fbPinInput").value = sess.pin;
+      document.getElementById("fbLogoutBtn").style.display = "inline-block";
+    }
+    document.getElementById("cloudLoginModal").classList.add("open");
+  };
+  if (hudControls) hudControls.appendChild(cloudBtn);
+
+  function getSession() {
+    try { return JSON.parse(localStorage.getItem(SESSION_KEY)); } catch { return null; }
+  }
+
+  function updateCloudHud(text, color = "#38bdf8") {
+    cloudBtn.innerHTML = text;
+    cloudBtn.style.color = color;
+  }
+
+  // 收集本機所有 RPG 存檔鍵值並解析關鍵摘要供老師後台閱讀
+  function captureLocalPayload() {
+    const rawStorage = {};
+    let parsedSummary = { levelText: "Lv.1", coins: 0, rawObj: null };
+
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k === SESSION_KEY) continue;
+      const val = localStorage.getItem(k);
+      rawStorage[k] = val;
+      try {
+        const obj = JSON.parse(val);
+        if (obj && typeof obj === "object" && ("coins" in obj || "exp" in obj || "level" in obj || "progress" in obj)) {
+          parsedSummary.rawObj = obj;
+        }
+      } catch {}
+    }
+
+    // 直接從 DOM 讀取目前顯示的等級、金幣與通關進度作為可靠摘要
+    const lvEl = document.getElementById("hudLevel");
+    const coinEl = document.getElementById("hudCoins");
+    const jobEl = document.getElementById("hudJobTitle");
+    if (lvEl) parsedSummary.levelText = lvEl.textContent.trim();
+    if (coinEl) parsedSummary.coins = parseInt(coinEl.textContent.trim(), 10) || 0;
+    if (jobEl) parsedSummary.jobTitle = jobEl.textContent.trim();
+
+    return { rawStorage, parsedSummary };
+  }
+
+  // 2. 攔截 localStorage.setItem 觸發防抖動自動雲端同步
+  localStorage.setItem = function(key, value) {
+    _origSetItem.apply(this, arguments);
+    if (key !== SESSION_KEY && getSession()) {
+      clearTimeout(syncTimer);
+      updateCloudHud("🔄 同步中...", "#fbbf24");
+      syncTimer = setTimeout(() => pushToCloud(), 1500);
+    }
+  };
+
+  async function pushToCloud() {
+    const sess = getSession();
+    if (!sess) return;
+    try {
+      if (!auth.currentUser) await signInAnonymously(auth);
+      const { rawStorage, parsedSummary } = captureLocalPayload();
+      const docId = `${sess.classCode}_${String(sess.classNo).padStart(2, "0")}`;
+
+      await setDoc(doc(db, COLLECTION_NAME, docId), {
+        studentId: docId,
+        classCode: sess.classCode,
+        classNo: Number(sess.classNo),
+        studentName: sess.studentName,
+        pin: sess.pin,
+        levelText: parsedSummary.levelText,
+        jobTitle: parsedSummary.jobTitle || "見習算術學徒",
+        coins: parsedSummary.coins,
+        gameStateObj: parsedSummary.rawObj || {},
+        rawStorage: rawStorage,
+        updatedAt: serverTimestamp()
+      }, { merge: true });
+
+      updateCloudHud(`☁️ ${sess.classCode}(${sess.classNo}) 已同步`, "#10b981");
+    } catch (err) {
+      console.error("Firebase 同步失敗:", err);
+      updateCloudHud("⚠️ 離線暫存中", "#f43f5e");
+    }
+  }
+
+  // 3. 登入／註冊／跨裝置還原邏輯
+  document.getElementById("fbConnectBtn").onclick = async () => {
+    const classCode = document.getElementById("fbClassInput").value.trim().toUpperCase();
+    const classNo = parseInt(document.getElementById("fbNoInput").value, 10);
+    const studentName = document.getElementById("fbNameInput").value.trim();
+    const pin = document.getElementById("fbPinInput").value.trim();
+    const msgEl = document.getElementById("fbLoginMsg");
+
+    if (!classCode || !classNo || !studentName || !/^\d{4}$/.test(pin)) {
+      msgEl.textContent = "⚠️ 請填妥班別、學號、姓名及 4 位數字密碼！";
+      return;
+    }
+
+    msgEl.textContent = "⏳ 正在連線至 Firebase 雲端...";
+    try {
+      if (!auth.currentUser) await signInAnonymously(auth);
+      const docId = `${classCode}_${String(classNo).padStart(2, "0")}`;
+      const docRef = doc(db, COLLECTION_NAME, docId);
+      const snap = await getDoc(docRef);
+
+      if (snap.exists()) {
+        const cloudData = snap.data();
+        if (cloudData.pin !== pin) {
+          msgEl.textContent = "❌ 密碼錯誤！如忘記 4 位數密碼請聯絡陳老師重設。";
+          return;
+        }
+        // 驗證成功：把雲端存檔還原至本機 localStorage 並重整頁面
+        _origSetItem.call(localStorage, SESSION_KEY, JSON.stringify({ classCode, classNo, studentName: cloudData.studentName, pin }));
+        if (cloudData.rawStorage) {
+          Object.entries(cloudData.rawStorage).forEach(([k, v]) => {
+            if (k !== SESSION_KEY) _origSetItem.call(localStorage, k, v);
+          });
+        }
+        msgEl.style.color = "#10b981";
+        msgEl.textContent = "✅ 雲端存檔驗證成功！正在載入你的角色進度...";
+        setTimeout(() => location.reload(), 800);
+      } else {
+        // 首次建立學生檔案：將現有本機進度上傳至雲端
+        _origSetItem.call(localStorage, SESSION_KEY, JSON.stringify({ classCode, classNo, studentName, pin }));
+        const nameInput = document.getElementById("studentNameInput");
+        if (nameInput) nameInput.value = `${classCode} ${studentName}`;
+        await pushToCloud();
+        msgEl.style.color = "#10b981";
+        msgEl.textContent = "🎉 新雲端檔案建立成功！之後答題將自動同步。";
+        setTimeout(() => document.getElementById("cloudLoginModal").classList.remove("open"), 1000);
+      }
+    } catch (err) {
+      console.error(err);
+      msgEl.textContent = "❌ 連線失敗，請檢查 firebaseConfig 或網絡狀態。";
+    }
+  };
+
+  document.getElementById("fbLogoutBtn").onclick = () => {
+    localStorage.removeItem(SESSION_KEY);
+    location.reload();
+  };
+
+  // 頁面載入時自動恢復登入顯示並預填戰績卡姓名
+  window.addEventListener("DOMContentLoaded", () => {
+    const sess = getSession();
+    if (sess) {
+      updateCloudHud(`☁️ ${sess.classCode}(${sess.classNo}) 已連線`, "#10b981");
+      const nameInput = document.getElementById("studentNameInput");
+      if (nameInput && !nameInput.value) nameInput.value = `${sess.classCode} ${sess.studentName}`;
+      signInAnonymously(auth).catch(() => {});
+    }
+  });
+</script>
+<!-- ==================== Firebase 雲端存檔整合模組結束 ==================== -->
 </body>
 </html>
 
