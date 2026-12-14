@@ -6918,6 +6918,196 @@ window.addEventListener('DOMContentLoaded', () => {
   });
 </script>
 <!-- ==================== Firebase 雲端存檔整合模組結束 ==================== -->
+<!-- ====== 學生端：各級排行榜 & 中伏高頻題模組 ====== -->
+<style>
+  #lbFloatBtn {
+    position: fixed; right: 18px; bottom: 18px; z-index: 9990;
+    background: linear-gradient(135deg, #0284c7, #2563eb); color: #fff;
+    border: 1px solid rgba(255,255,255,0.2); border-radius: 999px;
+    padding: 10px 18px; font-size: 0.92rem; font-weight: 700; cursor: pointer;
+    box-shadow: 0 6px 20px rgba(2, 132, 199, 0.45);
+  }
+  #lbModalOverlay {
+    display: none; position: fixed; inset: 0; z-index: 9999;
+    background: rgba(15, 23, 42, 0.82); backdrop-filter: blur(4px);
+    padding: 16px; overflow-y: auto;
+  }
+  .lb-box {
+    max-width: 720px; margin: 24px auto; background: #1e293b; color: #f8fafc;
+    border: 1px solid #334155; border-radius: 16px; padding: 20px;
+    font-family: -apple-system, "PingFang HK", "Microsoft JhengHei", sans-serif;
+  }
+  .lb-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  .lb-close { background: #334155; color: #f8fafc; border: none; border-radius: 8px; padding: 6px 12px; cursor: pointer; font-weight: 700; }
+  .lb-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+  .lb-tab {
+    background: #0f172a; color: #94a3b8; border: 1px solid #334155;
+    border-radius: 8px; padding: 6px 14px; cursor: pointer; font-weight: 700; font-size: 0.88rem;
+  }
+  .lb-tab.active { background: #0284c7; color: #fff; border-color: #38bdf8; }
+  .lb-trap-panel {
+    background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.35);
+    border-radius: 12px; padding: 12px 14px; margin-bottom: 16px;
+  }
+  .lb-trap-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .lb-trap-tag {
+    background: rgba(239, 68, 68, 0.22); color: #fecaca; border: 1px solid rgba(239, 68, 68, 0.45);
+    padding: 4px 10px; border-radius: 8px; font-size: 0.82rem; font-weight: 600;
+  }
+  .lb-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+  .lb-table th, .lb-table td { padding: 10px 8px; text-align: left; border-bottom: 1px solid #334155; }
+  .lb-table th { color: #94a3b8; font-size: 0.82rem; }
+  .lb-badge { background: rgba(245, 158, 11, 0.2); color: #fbbf24; padding: 2px 8px; border-radius: 999px; font-size: 0.78rem; }
+</style>
+
+<button id="lbFloatBtn">🏆 排行榜 & 💣 中伏警報</button>
+
+<div id="lbModalOverlay">
+  <div class="lb-box">
+    <div class="lb-top">
+      <h2 style="font-size:1.15rem; margin:0;">🏆 數學 RPG 英雄榜 & 中伏高頻題</h2>
+      <button class="lb-close" id="lbCloseBtn">✕ 關閉</button>
+    </div>
+
+    <div class="lb-tabs" id="lbGradeTabs">
+      <button class="lb-tab active" data-grade="1">中一級</button>
+      <button class="lb-tab" data-grade="2">中二級</button>
+      <button class="lb-tab" data-grade="3">中三級</button>
+      <button class="lb-tab" data-grade="ALL">全校總榜</button>
+    </div>
+
+    <div class="lb-trap-panel">
+      <div style="font-size:0.9rem; font-weight:700; color:#fca5a5;">💣 本級高頻中伏題警報（做題前小心呢幾招！）</div>
+      <div class="lb-trap-tags" id="lbTrapTags"><span style="color:#94a3b8; font-size:0.82rem;">載入中...</span></div>
+    </div>
+
+    <div style="overflow-x:auto;">
+      <table class="lb-table">
+        <thead>
+          <tr>
+            <th style="width:54px;">名次</th>
+            <th>班別</th>
+            <th>勇者</th>
+            <th>等級 / 稱號</th>
+            <th>通關層數</th>
+            <th>金幣 🪙</th>
+          </tr>
+        </thead>
+        <tbody id="lbRankBody">
+          <tr><td colspan="6" style="text-align:center; color:#94a3b8;">正在讀取雲端戰績...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+  import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+  import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+  const lbFirebaseConfig = {
+    apiKey: "AIzaSyBWlbFSH6sMBVZp79eXjxBQpLH78eGkEmo",
+    authDomain: "junior-math-rpg.firebaseapp.com",
+    projectId: "junior-math-rpg",
+    storageBucket: "junior-math-rpg.firebasestorage.app",
+    messagingSenderId: "596238945858",
+    appId: "1:596238945858:web:53cdb5189302b32864a7db"
+  };
+
+  // 使用獨立實例名稱，避免與原本 index.html 的 Firebase 初始化衝突
+  const lbApp = initializeApp(lbFirebaseConfig, "studentLeaderboardApp");
+  const lbAuth = getAuth(lbApp);
+  const lbDb = getFirestore(lbApp);
+
+  const TRAP_NAMES = {
+    sign_bracket: "去括號漏變號", eq_transpose: "移項過橋漏變號", perf_sq: "完全平方漏中間項 2ab",
+    diff_sq: "平方差係數未平方", sim_ratio: "A字型相似誤用部分邊", inequality_neg: "不等式除負數未轉向",
+    profit_base: "盈利/虧蝕誤用售價作分母", diam_rad: "直徑未除2變半徑", index_law: "冪的乘方數字未升次方",
+    cross_fact: "十字相乘正負配對錯誤", alg_frac: "加減法非法逐項約簡", arc_sector: "扇形周界漏加兩條半徑"
+  };
+
+  let cachedStudents = [];
+  let activeGrade = "1";
+
+  function countCleared(gameStateObj) {
+    if (!gameStateObj || typeof gameStateObj !== "object") return 0;
+    const prog = gameStateObj.progress || gameStateObj.cleared || {};
+    let count = 0;
+    Object.values(prog).forEach(v => {
+      if (typeof v === "number" && v > 0) count++;
+      else if (Array.isArray(v)) count += v.filter(Boolean).length;
+      else if (v && typeof v === "object") count += Object.values(v).filter(x => x > 0 || x === true).length;
+    });
+    return count;
+  }
+
+  function renderLeaderboard() {
+    const filtered = cachedStudents.filter(s => {
+      if (activeGrade === "ALL") return true;
+      return String(s.classCode || "").trim().startsWith(activeGrade);
+    });
+
+    // 1. 統計該級別高頻中伏題（Top 5）
+    const trapCounter = {};
+    filtered.forEach(s => {
+      const traps = s.gameStateObj?.traps || s.gameStateObj?.trapCounts || {};
+      Object.entries(traps).forEach(([k, v]) => {
+        trapCounter[k] = (trapCounter[k] || 0) + (Number(v) || 1);
+      });
+    });
+    const topTraps = Object.entries(trapCounter).sort((a, b) => b[1] - a[1]).slice(0, 5);
+    document.getElementById("lbTrapTags").innerHTML = topTraps.length
+      ? topTraps.map(([k, v], i) => `<span class="lb-trap-tag">第${i + 1}位：${TRAP_NAMES[k] || k}（中伏 ${v} 次）</span>`).join("")
+      : `<span style="color:#94a3b8; font-size:0.82rem;">暫未有中伏紀錄，繼續保持零失誤！</span>`;
+
+    // 2. 排序排行榜（先比通關層數，再比金幣，顯示前 20 名）
+    const ranked = filtered
+      .map(s => ({ ...s, clearedCount: countCleared(s.gameStateObj) }))
+      .sort((a, b) => (b.clearedCount - a.clearedCount) || ((b.coins || 0) - (a.coins || 0)))
+      .slice(0, 20);
+
+    const medals = ["🥇", "🥈", "🥉"];
+    document.getElementById("lbRankBody").innerHTML = ranked.length
+      ? ranked.map((s, idx) => `
+        <tr>
+          <td style="font-weight:800;">${medals[idx] || (idx + 1)}</td>
+          <td><strong>${s.classCode || "-"}</strong></td>
+          <td>${s.studentName || "無名勇者"}</td>
+          <td><span class="lb-badge">${s.levelText || "Lv.1"}</span> ${s.jobTitle || ""}</td>
+          <td style="color:#38bdf8; font-weight:700;">${s.clearedCount} 關</td>
+          <td style="color:#fbbf24; font-weight:700;">${s.coins ?? 0}</td>
+        </tr>`).join("")
+      : `<tr><td colspan="6" style="text-align:center; color:#94a3b8;">此級別暫未有勇者上榜</td></tr>`;
+  }
+
+  async function openLeaderboard() {
+    document.getElementById("lbModalOverlay").style.display = "block";
+    try {
+      await signInAnonymously(lbAuth);
+      const snap = await getDocs(collection(lbDb, "math_rpg_students"));
+      cachedStudents = [];
+      snap.forEach(docSnap => cachedStudents.push(docSnap.data()));
+      renderLeaderboard();
+    } catch (err) {
+      document.getElementById("lbRankBody").innerHTML =
+        `<tr><td colspan="6" style="color:#fca5a5; text-align:center;">讀取失敗：請確認 Firestore 規則允許已登入用戶讀取資料</td></tr>`;
+    }
+  }
+
+  document.getElementById("lbFloatBtn").onclick = openLeaderboard;
+  document.getElementById("lbCloseBtn").onclick = () => {
+    document.getElementById("lbModalOverlay").style.display = "none";
+  };
+  document.getElementById("lbGradeTabs").onclick = (e) => {
+    if (!e.target.dataset.grade) return;
+    document.querySelectorAll(".lb-tab").forEach(btn => btn.classList.remove("active"));
+    e.target.classList.add("active");
+    activeGrade = e.target.dataset.grade;
+    renderLeaderboard();
+  };
+</script>
+<!-- ====== 模組結束 ====== -->
 </body>
 </html>
 
