@@ -32,6 +32,10 @@
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+    }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang HK", "Microsoft JhengHei", sans-serif;
       background: radial-gradient(circle at top right, #1e293b 0%, #0f172a 60%);
@@ -200,9 +204,7 @@
       display: grid;
       grid-template-columns: 320px 1fr;
       gap: 20px;
-    }
-    @media (max-width: 980px) {
-      .main-container { grid-template-columns: 1fr; }
+      align-items: start;
     }
 
     /* Sidebar: Grade Tabs & Chapter Dungeons */
@@ -216,6 +218,69 @@
       top: 78px;
       max-height: calc(100vh - 96px);
       overflow-y: auto;
+      z-index: 10;
+    }
+    .mobile-drawer-toggle {
+      display: none;
+    }
+
+    @media (max-width: 980px) {
+      .hud-header {
+        position: relative;
+        top: auto;
+        background: #0f172a;
+        backdrop-filter: none;
+        padding: 10px 14px;
+      }
+      .main-container {
+        grid-template-columns: 1fr;
+        margin: 12px auto;
+        padding: 0 12px 36px;
+        gap: 14px;
+      }
+      .sidebar {
+        position: static;
+        top: auto;
+        max-height: none;
+        overflow-y: visible;
+        padding: 12px;
+      }
+      .mobile-drawer-toggle {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+        background: var(--bg-card);
+        border: 1px solid var(--primary);
+        color: var(--text);
+        padding: 10px 12px;
+        border-radius: 10px;
+        font-size: 0.88rem;
+        font-weight: 800;
+        cursor: pointer;
+        margin-bottom: 10px;
+      }
+      .sidebar.collapsed .chapter-list,
+      .sidebar.collapsed .sidebar-sub-header {
+        display: none;
+      }
+      .sidebar.collapsed .grade-tabs {
+        margin-bottom: 0;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .brand-sub { display: none; }
+      .brand-title h1 { font-size: 1.02rem; }
+      .brand-logo { width: 36px; height: 36px; font-size: 18px; }
+      .rpg-hud-controls { gap: 6px; width: 100%; justify-content: space-between; }
+      .hero-capsule { padding: 5px 10px; flex: 1; min-width: 150px; }
+      .hud-btn { padding: 6px 9px; font-size: 0.78rem; }
+      .dungeon-banner, .arena-card { padding: 14px; }
+      .dungeon-title { font-size: 1.15rem; }
+      .floor-map-grid { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 6px; }
+      .q-content { font-size: 1rem; overflow-x: auto; }
+      .katex-display { overflow-x: auto; overflow-y: hidden; padding: 4px 0; }
     }
     .grade-tabs {
       display: grid;
@@ -817,13 +882,17 @@
   <!-- Main Workspace -->
   <div class="main-container">
     <!-- Left Sidebar: Grade Tabs + Chapter Dungeons -->
-    <aside class="sidebar">
+    <aside class="sidebar collapsed" id="chapterSidebar">
+      <button type="button" class="mobile-drawer-toggle" id="mobileDrawerBtn" onclick="toggleMobileChapterDrawer()">
+        <span id="mobileCurrentChapLabel">📚 章節地下城：第1章</span>
+        <span id="mobileDrawerArrow">展開列表 ▾</span>
+      </button>
       <div class="grade-tabs">
-        <button class="grade-tab active" data-grade="S1" onclick="switchGrade('S1')">中一 (14章)</button>
-        <button class="grade-tab" data-grade="S2" onclick="switchGrade('S2')">中二 (13章)</button>
-        <button class="grade-tab" data-grade="S3" onclick="switchGrade('S3')">中三 (11章)</button>
+        <button class="grade-tab active" data-grade="S1" onclick="switchGrade('S1', true)">中一 (14章)</button>
+        <button class="grade-tab" data-grade="S2" onclick="switchGrade('S2', true)">中二 (13章)</button>
+        <button class="grade-tab" data-grade="S3" onclick="switchGrade('S3', true)">中三 (11章)</button>
       </div>
-      <div style="font-size:0.76rem; color:var(--text-muted); margin-bottom:8px; display:flex; justify-content:space-between;">
+      <div class="sidebar-sub-header" style="font-size:0.76rem; color:var(--text-muted); margin-bottom:8px; display:flex; justify-content:space-between;">
         <span>選擇章節地下城</span>
         <span id="gradeMasteryLabel">進度：0%</span>
       </div>
@@ -845,7 +914,7 @@
       </div>
 
       <!-- Chapter Dungeon Overview & Floor Selector -->
-      <section class="dungeon-banner">
+      <section class="dungeon-banner" id="dungeonBannerSection">
         <div class="dungeon-header-top">
           <div>
             <div style="display:flex; align-items:center; gap:8px;">
@@ -5991,13 +6060,25 @@ function renderHud() {
   document.getElementById('trackerQuestProg').textContent = done ? '✅ 已完成' : `${Math.min(prog, aq.target)} / ${aq.target}`;
 }
 
-function switchGrade(g) {
+function toggleMobileChapterDrawer(forceOpen = null) {
+  const sb = document.getElementById('chapterSidebar');
+  const arrow = document.getElementById('mobileDrawerArrow');
+  if (!sb) return;
+  const shouldOpen = forceOpen !== null ? forceOpen : sb.classList.contains('collapsed');
+  sb.classList.toggle('collapsed', !shouldOpen);
+  if (arrow) arrow.textContent = shouldOpen ? '收合列表 ▴' : '展開列表 ▾';
+}
+
+function switchGrade(g, expandOnMobile = false) {
   curGrade = g;
   curChapIdx = 0;
   curFloorIdx = 0;
   document.querySelectorAll('.grade-tab').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.grade === g);
   });
+  if (expandOnMobile && window.innerWidth <= 980) {
+    toggleMobileChapterDrawer(true);
+  }
   resetDungeonRun();
   renderAll();
 }
@@ -6029,6 +6110,11 @@ function renderSidebar() {
     </button>`;
   }).join('');
 
+  const curChap = chaps[curChapIdx] || chaps[0];
+  const mobLabel = document.getElementById('mobileCurrentChapLabel');
+  if (mobLabel && curChap) {
+    mobLabel.textContent = `📚 ${curChap.num}：${curChap.title}`;
+  }
   document.getElementById('gradeMasteryLabel').textContent = `進度：${Math.round((clearedFloors / totalFloors) * 100)}%`;
 }
 
@@ -6040,6 +6126,13 @@ function selectChapter(idx) {
   renderDungeonHeader();
   renderFloorMap();
   renderArena();
+  if (window.innerWidth <= 980) {
+    toggleMobileChapterDrawer(false);
+    const target = document.getElementById('dungeonBannerSection');
+    if (target) {
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
 }
 
 function renderDungeonHeader() {
