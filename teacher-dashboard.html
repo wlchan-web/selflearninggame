@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>陳老師戰情室｜初中數學 RPG 班級學習進度後台</title>
+  <style>
+    :root {
+      --bg: #0f172a; --panel: #1e293b; --card: #162033; --border: #334155;
+      --text: #f8fafc; --muted: #94a3b8; --primary: #38bdf8; --accent: #f59e0b; --success: #10b981; --danger: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, "PingFang HK", "Microsoft JhengHei", sans-serif; background: var(--bg); color: var(--text); padding: 20px; }
+    .container { max-width: 1200px; margin: 0 auto; }
+    .header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; background: var(--panel); padding: 18px 22px; border-radius: 14px; border: 1px solid var(--border); margin-bottom: 18px; }
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 18px; }
+    .stat-card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+    .stat-num { font-size: 1.8rem; font-weight: 800; color: var(--primary); margin-top: 4px; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; align-items: center; }
+    select, input, button { padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--panel); color: var(--text); font-size: 0.9rem; }
+    button { cursor: pointer; font-weight: 700; }
+    button.primary { background: #0284c7; border-color: transparent; }
+    button.green { background: #059669; border-color: transparent; }
+    table { width: 100%; border-collapse: collapse; background: var(--panel); border-radius: 12px; overflow: hidden; border: 1px solid var(--border); }
+    th, td { padding: 12px 14px; text-align: left; border-bottom: 1px solid var(--border); font-size: 0.9rem; }
+    th { background: var(--card); color: var(--muted); font-weight: 700; }
+    tr:hover { background: rgba(56, 189, 248, 0.06); }
+    .pill { background: rgba(245, 158, 11, 0.2); color: #fbbf24; padding: 2px 8px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; }
+    .trap-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .trap-tag { background: rgba(239, 68, 68, 0.16); border: 1px solid rgba(239, 68, 68, 0.4); color: #fca5a5; padding: 4px 10px; border-radius: 8px; font-size: 0.82rem; }
+  </style>
+</head>
+<body>
+  <div class="container" id="lockScreen" style="max-width:420px; margin-top:80px; text-align:center;">
+    <div class="stat-card">
+      <h2 style="margin-bottom:8px;">👨‍🏫 陳老師戰情室登入</h2>
+      <p style="color:var(--muted); font-size:0.85rem; margin-bottom:14px;">請輸入教師管理密碼以讀取全班 Firebase 雲端進度</p>
+      <input type="password" id="teacherPassInput" placeholder="輸入教師密碼" style="width:100%; margin-bottom:10px;" />
+      <button class="primary" style="width:100%;" onclick="unlockDashboard()">進入後台</button>
+    </div>
+  </div>
+
+  <div class="container" id="dashboardMain" style="display:none;">
+    <div class="header">
+      <div>
+        <h1>📊 陳老師戰情室｜初中數學 RPG 班級數據看板</h1>
+        <p style="color:var(--muted); font-size:0.85rem;">即時同步雲端學生戰績、通關進度與常犯陷阱診斷</p>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button class="primary" id="refreshBtn">🔄 重新整理數據</button>
+        <button class="green" id="exportCsvBtn">⬇️ 匯出 Excel (CSV)</button>
+      </div>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card"><div style="color:var(--muted); font-size:0.82rem;">已連線學生總數</div><div class="stat-num" id="statTotalStudents">0</div></div>
+      <div class="stat-card"><div style="color:var(--muted); font-size:0.82rem;">平均持有金幣</div><div class="stat-num" style="color:#fbbf24;" id="statAvgCoins">0</div></div>
+      <div class="stat-card"><div style="color:var(--muted); font-size:0.82rem;">今日活躍人數</div><div class="stat-num" style="color:var(--success);" id="statActiveToday">0</div></div>
+    </div>
+
+    <div class="stat-card" style="margin-bottom:18px;">
+      <h3 style="font-size:0.95rem; color:#fca5a5;">💣 本班／全校高頻中伏陷阱排行（建議課堂重點講解）</h3>
+      <div class="trap-list" id="globalTrapList"><span style="color:var(--muted); font-size:0.84rem;">載入中...</span></div>
+    </div>
+
+    <div class="toolbar">
+      <label>篩選班別：</label>
+      <select id="classFilter"><option value="ALL">全部班別</option></select>
+      <input type="text" id="searchInput" placeholder="搜尋學生姓名或學號..." />
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>班別</th><th>學號</th><th>姓名</th><th>等級</th><th>職業稱號</th><th>金幣 🪙</th><th>已通關層數</th><th>學生 PIN 碼</th><th>最後上線時間</th>
+        </tr>
+      </thead>
+      <tbody id="studentTableBody"></tbody>
+    </table>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+    import { getFirestore, collection, getDocs, query, orderBy } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+    const TEACHER_PASSCODE = "chan2026"; // 可自行修改教師登入密碼
+
+    // TODO: 貼上與學生端相同的 firebaseConfig
+    const firebaseConfig = {
+  apiKey: "AIzaSyBWlbFSH6sMBVZp79eXjxBQpLH78eGkEmo",
+  authDomain: "junior-math-rpg.firebaseapp.com",
+  projectId: "junior-math-rpg",
+  storageBucket: "junior-math-rpg.firebasestorage.app",
+  messagingSenderId: "596238945858",
+  appId: "1:596238945858:web:53cdb5189302b32864a7db"
+};
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    let allStudents = [];
+
+    const TRAP_NAMES = {
+      sign_bracket: "去括號漏變號", eq_transpose: "移項過橋漏變號", perf_sq: "完全平方漏中間項 2ab",
+      diff_sq: "平方差係數未平方", sim_ratio: "A字型相似誤用部分邊", inequality_neg: "不等式除負數未轉向",
+      profit_base: "盈利/虧蝕誤用售價作分母", diam_rad: "直徑未除2變半徑", index_law: "冪的乘方數字未升次方",
+      cross_fact: "十字相乘正負配對錯誤", alg_frac: "加減法非法逐項約簡", arc_sector: "扇形周界漏加兩條半徑"
+    };
+
+    window.unlockDashboard = () => {
+      if (document.getElementById("teacherPassInput").value === 0208) {
+        document.getElementById("lockScreen").style.display = "none";
+        document.getElementById("dashboardMain").style.display = "block";
+        loadStudents();
+      } else {
+        alert("密碼不正確！");
+      }
+    };
+
+    async function loadStudents() {
+      await signInAnonymously(auth);
+      const q = query(collection(db, "math_rpg_students"), orderBy("classCode"), orderBy("classNo"));
+      const snap = await getDocs(q);
+      allStudents = [];
+      const classes = new Set();
+
+      snap.forEach(docSnap => {
+        const d = docSnap.data();
+        allStudents.push(d);
+        if (d.classCode) classes.add(d.classCode);
+      });
+
+      const select = document.getElementById("classFilter");
+      const currentVal = select.value;
+      select.innerHTML = `<option value="ALL">全部班別 (${allStudents.length}人)</option>` +
+        Array.from(classes).sort().map(c => `<option value="${c}">${c} 班</option>`).join("");
+      if (Array.from(classes).includes(currentVal)) select.value = currentVal;
+
+      renderTable();
+    }
+
+    function countClearedFloors(gameStateObj) {
+      if (!gameStateObj || typeof gameStateObj !== "object") return 0;
+      const prog = gameStateObj.progress || gameStateObj.cleared || {};
+      let count = 0;
+      Object.values(prog).forEach(v => {
+        if (typeof v === "number" && v > 0) count++;
+        else if (Array.isArray(v)) count += v.filter(Boolean).length;
+        else if (v && typeof v === "object") count += Object.values(v).filter(x => x > 0 || x === true).length;
+      });
+      return count;
+    }
+
+    function renderTable() {
+      const cls = document.getElementById("classFilter").value;
+      const kw = document.getElementById("searchInput").value.trim().toLowerCase();
+      const filtered = allStudents.filter(s =>
+        (cls === "ALL" || s.classCode === cls) &&
+        (!kw || (s.studentName || "").toLowerCase().includes(kw) || String(s.classNo).includes(kw))
+      );
+
+      document.getElementById("statTotalStudents").textContent = filtered.length;
+      const avgCoins = filtered.length ? Math.round(filtered.reduce((a, b) => a + (b.coins || 0), 0) / filtered.length) : 0;
+      document.getElementById("statAvgCoins").textContent = avgCoins;
+
+      const todayStr = new Date().toDateString();
+      const activeToday = filtered.filter(s => s.updatedAt && s.updatedAt.toDate().toDateString() === todayStr).length;
+      document.getElementById("statActiveToday").textContent = activeToday;
+
+      // 統計高頻陷阱
+      const trapCounter = {};
+      filtered.forEach(s => {
+        const traps = s.gameStateObj?.traps || s.gameStateObj?.trapCounts || {};
+        Object.entries(traps).forEach(([k, v]) => { trapCounter[k] = (trapCounter[k] || 0) + (Number(v) || 1); });
+      });
+      const sortedTraps = Object.entries(trapCounter).sort((a, b) => b[1] - a[1]).slice(0, 6);
+      document.getElementById("globalTrapList").innerHTML = sortedTraps.length
+        ? sortedTraps.map(([k, v]) => `<span class="trap-tag">⚠️ ${TRAP_NAMES[k] || k}（累計 ${v} 次）</span>`).join("")
+        : `<span style="color:var(--muted); font-size:0.84rem;">暫無錯誤陷阱紀錄（學生開始答題後將自動統計）</span>`;
+
+      document.getElementById("studentTableBody").innerHTML = filtered.map(s => {
+        const timeStr = s.updatedAt ? s.updatedAt.toDate().toLocaleString("zh-HK", { hour12: false }) : "-";
+        const cleared = countClearedFloors(s.gameStateObj);
+        return `<tr>
+          <td><strong>${s.classCode || "-"}</strong></td>
+          <td>${s.classNo || "-"}</td>
+          <td>${s.studentName || "-"}</td>
+          <td><span class="pill">${s.levelText || "Lv.1"}</span></td>
+          <td>${s.jobTitle || "-"}</td>
+          <td style="color:#fbbf24; font-weight:700;">${s.coins ?? 0}</td>
+          <td style="color:#38bdf8; font-weight:700;">${cleared} 關</td>
+          <td style="color:var(--muted); font-family:monospace;">${s.pin || "----"}</td>
+          <td style="color:var(--muted); font-size:0.82rem;">${timeStr}</td>
+        </tr>`;
+      }).join("");
+    }
+
+    document.getElementById("refreshBtn").onclick = loadStudents;
+    document.getElementById("classFilter").onchange = renderTable;
+    document.getElementById("searchInput").oninput = renderTable;
+
+    document.getElementById("exportCsvBtn").onclick = () => {
+      const rows = [["班別", "學號", "姓名", "等級", "職業稱號", "金幣", "已通關層數", "最後上線"]];
+      allStudents.forEach(s => {
+        rows.push([
+          s.classCode, s.classNo, s.studentName, s.levelText || "Lv.1", s.jobTitle || "",
+          s.coins ?? 0, countClearedFloors(s.gameStateObj),
+          s.updatedAt ? s.updatedAt.toDate().toLocaleString("zh-HK", { hour12: false }) : ""
+        ]);
+      });
+      const csv = "\uFEFF" + rows.map(r => r.map(x => `"${String(x).replace(/"/g, '""')}"`).join(",")).join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `初中數學RPG戰績表_${new Date().toISOString().slice(0,10)}.csv`;
+      a.click();
+    };
+  </script>
+</body>
+</html>
