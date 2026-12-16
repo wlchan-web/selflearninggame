@@ -6918,7 +6918,7 @@ window.addEventListener('DOMContentLoaded', () => {
   });
 </script>
 <!-- ==================== Firebase 雲端存檔整合模組結束 ==================== -->
-<!-- ====== 學生端：各級排行榜 & 中伏高頻題模組 ====== -->
+<!-- ====== 學生端：各級排行榜（按完成任務數排名） & 中伏高頻題模組 ====== -->
 <style>
   #lbFloatBtn {
     position: fixed; right: 18px; bottom: 18px; z-index: 9990;
@@ -6989,7 +6989,7 @@ window.addEventListener('DOMContentLoaded', () => {
             <th>班別</th>
             <th>勇者</th>
             <th>等級 / 稱號</th>
-            <th>通關層數</th>
+            <th>完成任務數</th>
             <th>金幣 🪙</th>
           </tr>
         </thead>
@@ -7015,7 +7015,6 @@ window.addEventListener('DOMContentLoaded', () => {
     appId: "1:596238945858:web:53cdb5189302b32864a7db"
   };
 
-  // 使用獨立實例名稱，避免與原本 index.html 的 Firebase 初始化衝突
   const lbApp = initializeApp(lbFirebaseConfig, "studentLeaderboardApp");
   const lbAuth = getAuth(lbApp);
   const lbDb = getFirestore(lbApp);
@@ -7030,16 +7029,14 @@ window.addEventListener('DOMContentLoaded', () => {
   let cachedStudents = [];
   let activeGrade = "1";
 
-  function countCleared(gameStateObj) {
-    if (!gameStateObj || typeof gameStateObj !== "object") return 0;
-    const prog = gameStateObj.progress || gameStateObj.cleared || {};
-    let count = 0;
-    Object.values(prog).forEach(v => {
-      if (typeof v === "number" && v > 0) count++;
-      else if (Array.isArray(v)) count += v.filter(Boolean).length;
-      else if (v && typeof v === "object") count += Object.values(v).filter(x => x > 0 || x === true).length;
-    });
-    return count;
+  function getTaskCount(s) {
+    if (typeof s.completedTasks === "number") return s.completedTasks;
+    const g = s.gameStateObj || {};
+    if (typeof g.totalTasksCompleted === "number") return g.totalTasksCompleted;
+    if (typeof g.completedTasks === "number") return g.completedTasks;
+    if (typeof g.tasksCompleted === "number") return g.tasksCompleted;
+    if (Array.isArray(g.completedTaskIds)) return g.completedTaskIds.length;
+    return 0;
   }
 
   function renderLeaderboard() {
@@ -7048,7 +7045,6 @@ window.addEventListener('DOMContentLoaded', () => {
       return String(s.classCode || "").trim().startsWith(activeGrade);
     });
 
-    // 1. 統計該級別高頻中伏題（Top 5）
     const trapCounter = {};
     filtered.forEach(s => {
       const traps = s.gameStateObj?.traps || s.gameStateObj?.trapCounts || {};
@@ -7061,10 +7057,10 @@ window.addEventListener('DOMContentLoaded', () => {
       ? topTraps.map(([k, v], i) => `<span class="lb-trap-tag">第${i + 1}位：${TRAP_NAMES[k] || k}（中伏 ${v} 次）</span>`).join("")
       : `<span style="color:#94a3b8; font-size:0.82rem;">暫未有中伏紀錄，繼續保持零失誤！</span>`;
 
-    // 2. 排序排行榜（先比通關層數，再比金幣，顯示前 20 名）
+    // 優先按「完成任務數」由高至低排序，同分再比金幣
     const ranked = filtered
-      .map(s => ({ ...s, clearedCount: countCleared(s.gameStateObj) }))
-      .sort((a, b) => (b.clearedCount - a.clearedCount) || ((b.coins || 0) - (a.coins || 0)))
+      .map(s => ({ ...s, taskCount: getTaskCount(s) }))
+      .sort((a, b) => (b.taskCount - a.taskCount) || ((b.coins || 0) - (a.coins || 0)))
       .slice(0, 20);
 
     const medals = ["🥇", "🥈", "🥉"];
@@ -7075,7 +7071,7 @@ window.addEventListener('DOMContentLoaded', () => {
           <td><strong>${s.classCode || "-"}</strong></td>
           <td>${s.studentName || "無名勇者"}</td>
           <td><span class="lb-badge">${s.levelText || "Lv.1"}</span> ${s.jobTitle || ""}</td>
-          <td style="color:#38bdf8; font-weight:700;">${s.clearedCount} 關</td>
+          <td style="color:#38bdf8; font-weight:700;">${s.taskCount} 個</td>
           <td style="color:#fbbf24; font-weight:700;">${s.coins ?? 0}</td>
         </tr>`).join("")
       : `<tr><td colspan="6" style="text-align:center; color:#94a3b8;">此級別暫未有勇者上榜</td></tr>`;
