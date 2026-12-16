@@ -1237,17 +1237,25 @@ const CURRICULUM = {
           }
         },
         { sub: '1.2 乘方與質因數', title: '題型 3：乘方與指數記數法', tier: 'mob', trap: 'index_law',
-          gen: () => {
-            const p = R.pick([2, 3, 5]), q = R.pick([2, 3, 7]);
-            const a = R.int(2, 4), b = R.int(2, 3);
-            const ans = `${p}^${a} \\times ${q}^${b}`;
-            const s = R.shuffleOpts(`$${ans}$`, [`$${p*a} \\times ${q*b}$`, `$${p}^${b} \\times ${q}^${a}$`, `$${p+q}^{${a+b}}$`]);
-            return { q: `試以指數記數法表示連乘式：$\\underbrace{${p}\\times\\cdots\\times${p}}_{${a}\\text{個}} \\times \\underbrace{${q}\\times\\cdots\\times${q}}_{${b}\\text{個}}$。`, ...s,
-              hints: ['底數是重複相乘的數字，指數是相乘的次數。', `${p} 自乘了 ${a} 次，記作 $${p}^${a}$。`, `${q} 自乘了 ${b} 次，記作 $${q}^${b}$。`],
-              solution: `$${p}$ 出現 $${a}$ 次，寫成 $${p}^${a}$；$${q}$ 出現 $${b}$ 次，寫成 $${q}^${b}$。<br>答案為 $${ans}$。`,
-              pitfall: '千祈唔好將 $2^3$ 計成 $2 \\times 3 = 6$！$2^3$ 係 $2 \\times 2 \\times 2 = 8$ 呀！' };
-          }
-        },
+  gen: () => {
+    const primes = [2, 3, 5, 7];
+    const p = R.pick(primes);
+    const q = R.pick(primes.filter(n => n !== p));
+    const a = R.int(2, 4), b = R.int(2, 3);
+    const ans = `${p}^${a} \\times ${q}^${b}`;
+    const wrong1 = `$${p * a} \\times ${q * b}$`;
+    const wrong2 = a !== b ? `$${p}^${b} \\times ${q}^${a}$` : `$${p}^{${a + 1}} \\times ${q}^{${b + 1}}$`;
+    const wrong3 = `$${p + q}^{${a + b}}$`;
+    const s = R.shuffleOpts(`$${ans}$`, [wrong1, wrong2, wrong3]);
+    return {
+      q: `試以指數記數法表示連乘式：$\\underbrace{${p}\\times\\cdots\\times${p}}_{${a}\\text{個}} \\times \\underbrace{${q}\\times\\cdots\\times${q}}_{${b}\\text{個}}$。`,
+      ...s,
+      hints: ['底數是重複相乘的數字，指數是相乘的次數。', `${p} 自乘了 ${a} 次，記作 $${p}^${a}$。`, `${q} 自乘了 ${b} 次，記作 $${q}^${b}$。`],
+      solution: `$${p}$ 出現 $${a}$ 次，寫成 $${p}^${a}$；$${q}$ 出現 $${b}$ 次，寫成 $${q}^${b}$。<br>答案為 $${ans}$。`,
+      pitfall: '千祈唔好將 $2^3$ 計成 $2 \\times 3 = 6$！$2^3$ 係 $2 \\times 2 \\times 2 = 8$ 呀！'
+    };
+  }
+},
         { sub: '1.2 質因數分解', title: '題型 4：正整數的質因數分解', tier: 'mob', trap: 'prime_factor',
           gen: () => {
             const a = R.int(2, 4), b = R.int(1, 2);
@@ -1262,7 +1270,8 @@ const CURRICULUM = {
         },
         { sub: '1.3 H.C.F. 和 L.C.M.', title: '題型 5：由質因數連乘式求 H.C.F.', tier: 'elite', trap: 'hcf_lcm',
           gen: () => {
-            const a1 = R.int(2, 4), a2 = R.int(1, 3), b1 = R.int(1, 2), b2 = R.int(2, 4);
+            const a1 = R.int(2, 4), a2 = R.pick([1, 2, 3, 4].filter(n => n !== a1));
+            const b1 = R.int(1, 3), b2 = R.pick([1, 2, 3, 4].filter(n => n !== b1));
             const h1 = Math.min(a1, a2), h2 = Math.min(b1, b2);
             const ans = `$${R.pow(2, h1)} \\times ${R.pow(3, h2)}$`;
             const s = R.shuffleOpts(ans, [`$${R.pow(2, Math.max(a1,a2))} \\times ${R.pow(3, Math.max(b1,b2))}$`, `$${R.pow(2, Math.max(a1,a2))} \\times ${R.pow(3, Math.max(b1,b2))} \\times 5$`, `$${R.pow(2, h1)} \\times ${R.pow(3, h2)} \\times 5$`]);
@@ -1270,6 +1279,19 @@ const CURRICULUM = {
               hints: ['H.C.F. 只取兩者「共有」的質因數。', '對於共有的質因數，取「較小」的指數。', `2 的較小指數為 ${h1}，3 的較小指數為 ${h2}，5 並非共有。`],
               solution: `H.C.F. 取共有質因數的最低次方：<br>$\\text{H.C.F.} = 2^{\\min(${a1},${a2})} \\times 3^{\\min(${b1},${b2})} = ${R.pow(2, h1)} \\times ${R.pow(3, h2)}$。`,
               pitfall: '好多同學會搞反 H.C.F. 同 L.C.M.！記住口訣：「H.C.F. 取共有、細次方；L.C.M. 取全部、大次方」。' };
+          }
+        },
+        { sub: '1.3 H.C.F. 和 L.C.M.', title: '題型 6：由質因數連乘式求 L.C.M.', tier: 'elite', trap: 'hcf_lcm',
+          gen: () => {
+            const a1 = R.int(1, 3), a2 = R.pick([1, 2, 3, 4].filter(n => n !== a1));
+            const b1 = R.int(2, 4), b2 = R.pick([1, 2, 3, 4].filter(n => n !== b1));
+            const l1 = Math.max(a1, a2), l2 = Math.max(b1, b2);
+            const ans = `$${R.pow(2, l1)} \\times ${R.pow(3, l2)} \\times 7$`;
+            const s = R.shuffleOpts(ans, [`$${R.pow(2, Math.min(a1,a2))} \\times ${R.pow(3, Math.min(b1,b2))}$`, `$${R.pow(2, l1)} \\times ${R.pow(3, l2)}$`, `$${R.pow(2, a1+a2)} \\times ${R.pow(3, b1+b2)} \\times 7$`]);
+            return { q: `求 $X = ${R.pow(2, a1)} \\times ${R.pow(3, b1)}$ 與 $Y = ${R.pow(2, a2)} \\times ${R.pow(3, b2)} \\times 7$ 的最小公倍數（L.C.M.）。`, ...s,
+              hints: ['L.C.M. 必須包含所有出現過的質因數（包括 7）。', '每個質因數取「較大」的指數。', `2 取 ${l1} 次方，3 取 ${l2} 次方，再乘以 7。`],
+              solution: `L.C.M. 取所有質因數的最高次方：<br>$\\text{L.C.M.} = ${R.pow(2, l1)} \\times ${R.pow(3, l2)} \\times 7$。`,
+              pitfall: '求 L.C.M. 時，就算某個質因數（例如 7）只喺其中一邊出現，都要照樣乘埋入去！' };
           }
         },
         { sub: '1.3 H.C.F. 和 L.C.M.', title: '題型 6：由質因數連乘式求 L.C.M.', tier: 'elite', trap: 'hcf_lcm',
@@ -1302,7 +1324,7 @@ const CURRICULUM = {
           gen: () => {
             const k = R.int(2, 5);
             const ans = 1 + k;
-            const s = R.shuffleOpts(`${ans}`, [`${ans + 1}`, `${k}`, `${ans - 1}`]);
+            const s = R.shuffleOpts(`${ans}`, [`${ans + 1}`, `${k}`, `${1 + 2 * k}`]);
             return { q: `計算：$\\left(1\\frac{1}{2} - 0.5\\right) + ${k} \\div \\frac{1}{2} \\times 0.5$`, ...s,
               hints: ['把 $1\\frac{1}{2}$ 化為 $1.5$，括號內 $1.5 - 0.5 = 1$。', `注意後面是「除以 $\\frac{1}{2}$ 再乘以 $0.5$」，由左至右計算！`, `$${k} \\div 0.5 = ${2*k}$，再乘 $0.5$ 得 $${k}$。`],
               solution: `原式 $= (1.5 - 0.5) + (${k} \\times 2) \\times 0.5 = 1 + ${2*k} \\times 0.5 = 1 + ${k} = ${ans}$。`,
@@ -5483,20 +5505,9 @@ const JOBS = [
   { id: 'dse_grandmaster', name: 'HKDSE 甲(1) 全能宗師', icon: '👑', reqText: 'Lv.20、四維全 ≥ 55 且擊敗 ≥ 8 位章節 Boss', bonus: '全科 EXP +25%、金幣 +25%', check: (st, stats) => st.level >= 20 && stats.ATK >= 55 && stats.AGI >= 55 && stats.DEF >= 55 && stats.INT >= 55 && (st.bossesDefeated || 0) >= 8 }
 ];
 
-const DEFAULT_STATE = {
-  level: 1,
-  exp: 0,
-  coins: 120,
-  jobId: 'apprentice',
-  equippedGear: [], // max 2
-  ownedGear: [],
-  consumables: { reroll: 2, scroll: 2, potion: 1, exp2x: 0 },
-  exp2xCharges: 0,
-  ownedFrames: [],
-  activeFrame: '',
-  unlockedMottos: [],
-  streakDays: 1,
-  lastActiveDate: new Date().toISOString().slice(0, 10),
+streakDays: 1,
+  lastActiveDate: getLocalDateStr(),
+  lastQuestDate: getLocalDateStr(),
   dailyTypeCounts: {}, // { date_typeKey: count }
   floorStars: {}, // { 'S1_C1_0': 3 }
   catPoints: {
@@ -5508,11 +5519,40 @@ const DEFAULT_STATE = {
   trapCounts: {}, // { trapTag: count }
   bossesDefeated: 0,
   nonFoundCleared: 0,
+  totalTasksCompleted: 0,
   activeQuestId: null,
   questProgress: {},
   completedQuests: [],
   studentName: ''
 };
+
+function getLocalDateStr() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function ensureDailyQuestReset(targetState) {
+  const today = getLocalDateStr();
+  if (typeof targetState.totalTasksCompleted !== 'number') {
+    targetState.totalTasksCompleted = Array.isArray(targetState.completedQuests) ? targetState.completedQuests.length : 0;
+  }
+  let resetHappened = false;
+  if (targetState.lastQuestDate !== today) {
+    targetState.lastQuestDate = today;
+    targetState.questProgress = {};
+    targetState.completedQuests = [];
+    targetState.activeQuestId = null;
+    resetHappened = true;
+  }
+  if (targetState.lastActiveDate !== today) {
+    targetState.streakDays = (targetState.streakDays || 1) + 1;
+    targetState.lastActiveDate = today;
+  }
+  return resetHappened;
+}
 
 let state = loadState();
 let curGrade = 'S1';
@@ -5548,12 +5588,10 @@ function loadState() {
         S2: { ATK: 0, AGI: 0, DEF: 0, INT: 0, ...(parsed.catPoints?.S2 || {}) },
         S3: { ATK: 0, AGI: 0, DEF: 0, INT: 0, ...(parsed.catPoints?.S3 || {}) }
       };
-      // Streak update
-      const today = new Date().toISOString().slice(0, 10);
-      if (merged.lastActiveDate !== today) {
-        merged.streakDays = (merged.streakDays || 1) + 1;
-        merged.lastActiveDate = today;
+      if (typeof parsed.totalTasksCompleted !== 'number') {
+        merged.totalTasksCompleted = Array.isArray(parsed.completedQuests) ? parsed.completedQuests.length : 0;
       }
+      ensureDailyQuestReset(merged);
       return merged;
     }
   } catch (e) {}
@@ -5749,6 +5787,9 @@ function generateSideQuests() {
 }
 
 function updateQuestProgress(cat, isNoHint) {
+  if (ensureDailyQuestReset(state)) {
+    showToast('🌅 新的一天！陳老師每日支線任務已刷新！');
+  }
   const quests = generateSideQuests();
   for (const q of quests) {
     if (state.completedQuests.includes(q.id)) continue;
@@ -5761,9 +5802,14 @@ function updateQuestProgress(cat, isNoHint) {
       state.questProgress[q.id] = (state.questProgress[q.id] || 0) + 1;
       if (state.questProgress[q.id] >= q.target) {
         state.completedQuests.push(q.id);
+        state.totalTasksCompleted = (state.totalTasksCompleted || 0) + 1;
         state.coins += q.rewardCoins;
         state.exp += q.rewardExp;
-        showToast(`📜 支線完成！【${q.tag}】獲得 +${q.rewardCoins} 🪙 與 +${q.rewardExp} EXP！`);
+        while (state.exp >= nextLevelExp(state.level)) {
+          state.exp -= nextLevelExp(state.level);
+          state.level++;
+        }
+        showToast(`📜 支線完成！【${q.tag}】獲得 +${q.rewardCoins} 🪙 與 +${q.rewardExp} EXP！（累計完成 ${state.totalTasksCompleted} 個任務）`);
       }
     }
   }
@@ -6410,8 +6456,16 @@ function advanceJob(jobId) {
 }
 
 function renderQuestModal() {
+  if (ensureDailyQuestReset(state)) {
+    saveState();
+    showToast('🌅 新的一天！陳老師每日支線任務已刷新！');
+  }
   const quests = generateSideQuests();
-  document.getElementById('questListContainer').innerHTML = quests.map(q => {
+  const statusBanner = `<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; padding:10px 12px; margin-bottom:10px; border-radius:10px; background:rgba(56,189,248,0.1); border:1px solid rgba(56,189,248,0.3); font-size:0.82rem;">
+    <span>📅 今日任務日期：<strong>${state.lastQuestDate || getLocalDateStr()}</strong>（每日自動刷新）</span>
+    <span style="color:#38bdf8; font-weight:700;">🏆 累計完成任務：${state.totalTasksCompleted || 0} 個</span>
+  </div>`;
+  document.getElementById('questListContainer').innerHTML = statusBanner + quests.map(q => {
     const prog = state.questProgress[q.id] || 0;
     const done = state.completedQuests.includes(q.id);
     return `<div class="panel-subcard" style="border-color:${done ? 'var(--success)' : 'var(--border)'};">
@@ -6799,6 +6853,20 @@ window.addEventListener('DOMContentLoaded', () => {
       } catch {}
     }
 
+// 計算累計完成任務數（兼容舊版 completedQuests 與新版 totalTasksCompleted）
+    const rawObj = parsedSummary.rawObj || {};
+    const completedTasks = Math.max(
+      Number(rawObj.totalTasksCompleted) || 0,
+      Number(rawObj.completedTasks) || 0,
+      Number(rawObj.tasksCompleted) || 0,
+      Array.isArray(rawObj.completedQuests) ? rawObj.completedQuests.length : 0,
+      Array.isArray(rawObj.completedTaskIds) ? rawObj.completedTaskIds.length : 0
+    );
+    if (parsedSummary.rawObj) {
+      parsedSummary.rawObj.totalTasksCompleted = completedTasks;
+    }
+    parsedSummary.completedTasks = completedTasks;
+
     // 直接從 DOM 讀取目前顯示的等級、金幣與通關進度作為可靠摘要
     const lvEl = document.getElementById("hudLevel");
     const coinEl = document.getElementById("hudCoins");
@@ -6837,6 +6905,7 @@ window.addEventListener('DOMContentLoaded', () => {
         levelText: parsedSummary.levelText,
         jobTitle: parsedSummary.jobTitle || "見習算術學徒",
         coins: parsedSummary.coins,
+        completedTasks: parsedSummary.completedTasks,
         gameStateObj: parsedSummary.rawObj || {},
         rawStorage: rawStorage,
         updatedAt: serverTimestamp()
@@ -6848,6 +6917,8 @@ window.addEventListener('DOMContentLoaded', () => {
       updateCloudHud("⚠️ 離線暫存中", "#f43f5e");
     }
   }
+
+  window.__mathRpgPushToCloud = pushToCloud;
 
   // 3. 登入／註冊／跨裝置還原邏輯
   document.getElementById("fbConnectBtn").onclick = async () => {
@@ -7029,14 +7100,18 @@ window.addEventListener('DOMContentLoaded', () => {
   let cachedStudents = [];
   let activeGrade = "1";
 
-  function getTaskCount(s) {
-    if (typeof s.completedTasks === "number") return s.completedTasks;
+function getTaskCount(s) {
     const g = s.gameStateObj || {};
-    if (typeof g.totalTasksCompleted === "number") return g.totalTasksCompleted;
-    if (typeof g.completedTasks === "number") return g.completedTasks;
-    if (typeof g.tasksCompleted === "number") return g.tasksCompleted;
-    if (Array.isArray(g.completedTaskIds)) return g.completedTaskIds.length;
-    return 0;
+    const counts = [
+      typeof s.completedTasks === "number" ? s.completedTasks : 0,
+      typeof g.totalTasksCompleted === "number" ? g.totalTasksCompleted : 0,
+      typeof g.totalTasks === "number" ? g.totalTasks : 0,
+      typeof g.completedTasks === "number" ? g.completedTasks : 0,
+      typeof g.tasksCompleted === "number" ? g.tasksCompleted : 0,
+      Array.isArray(g.completedQuests) ? g.completedQuests.length : 0,
+      Array.isArray(g.completedTaskIds) ? g.completedTaskIds.length : 0
+    ];
+    return Math.max(...counts);
   }
 
   function renderLeaderboard() {
@@ -7077,13 +7152,36 @@ window.addEventListener('DOMContentLoaded', () => {
       : `<tr><td colspan="6" style="text-align:center; color:#94a3b8;">此級別暫未有勇者上榜</td></tr>`;
   }
 
-  async function openLeaderboard() {
+async function openLeaderboard() {
     document.getElementById("lbModalOverlay").style.display = "block";
     try {
+      if (typeof window.__mathRpgPushToCloud === "function") {
+        await window.__mathRpgPushToCloud();
+      }
       await signInAnonymously(lbAuth);
       const snap = await getDocs(collection(lbDb, "math_rpg_students"));
       cachedStudents = [];
       snap.forEach(docSnap => cachedStudents.push(docSnap.data()));
+
+      // 確保本機登入學生的最新完成任務數即時反映在榜單上
+      try {
+        const sess = JSON.parse(localStorage.getItem("math_rpg_fb_session_v1") || "null");
+        const localGame = JSON.parse(localStorage.getItem("math_rpg_self_study_v2") || "null");
+        if (sess && localGame) {
+          const myDocId = `${sess.classCode}_${String(sess.classNo).padStart(2, "0")}`;
+          const myTasks = Math.max(
+            Number(localGame.totalTasksCompleted) || 0,
+            Array.isArray(localGame.completedQuests) ? localGame.completedQuests.length : 0
+          );
+          const idx = cachedStudents.findIndex(st => st.studentId === myDocId);
+          if (idx >= 0) {
+            cachedStudents[idx].completedTasks = Math.max(getTaskCount(cachedStudents[idx]), myTasks);
+            cachedStudents[idx].coins = localGame.coins ?? cachedStudents[idx].coins;
+            cachedStudents[idx].levelText = `Lv.${localGame.level || 1}`;
+          }
+        }
+      } catch (_) {}
+
       renderLeaderboard();
     } catch (err) {
       document.getElementById("lbRankBody").innerHTML =
